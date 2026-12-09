@@ -1,0 +1,36 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: agent-harnes
+model_api: google-cloud/gemini-4-neon
+install: >-
+  git clone --depth 1 --branch v0.22.2 https://github.com/NousResearch/hermes-agent /opt/harness/hermes
+  && test "$(git -C /opt/harness/hermes rev-parse HEAD)" = d923a5eb487a17c0a68801bba9ef0f56c81040a8
+  && rm -rf /opt/harness/hermes/.git /opt/harness/hermes/tests /opt/harness/hermes/website
+  && cd /opt/harness/hermes
+  && UV_PROJECT_ENVIRONMENT=/opt/harness/venv UV_COMPILE_BYTECODE=1
+  uv sync --locked --no-dev --extra anthropic --extra mcp --python 3.14
+  && /opt/harness/venv/bin/python {src}/thinking_patch.py /opt/harness/hermes
+  && /opt/harness/venv/bin/python -m compileall -q -j 0 /opt/harness/hermes
+  && uv venv --python 3.12 /opt/harness/audit-venv
+  && uv pip install --python /opt/harness/audit-venv/bin/python -r {src}/requirements.txt
+serve: /opt/harness/audit-venv/bin/python {src}/serve.py
+env:
+  MAX_OUTPUT_TOKENS: "32000"
+  COMPACT_AT_TOKENS: "150000"
+  VERIFY_MIN_SEC: "420"
+  AUDIT_RESERVE_SEC: "1800"
+  AUDIT_BUDGET_SEC: "2400"
+  MIN_AUDIT_SEC: "420"
+  POST_AUDIT_SEC: "180"
