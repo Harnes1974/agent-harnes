@@ -309,12 +309,15 @@ async def run_primary(
     (home / "cache").mkdir()
     (home / "cache" / "terminal-output").touch()
     query = home / "task.md"
-    query.write_text(PRIMARY_OPERATING_RULES + session.instruction)
+    query.write_text(
+        PRIMARY_OPERATING_RULES + session.instruction, encoding="utf-8"
+    )
     provider, model, model_env = model_provider()
     async with taskbridge.Relay(session) as relay:
       # written as JSON, which is valid YAML, so serve.py does not need PyYAML
       (home / "config.yaml").write_text(
-          json.dumps(hermes_config(session, relay, model), indent=2)
+          json.dumps(hermes_config(session, relay, model), indent=2),
+          encoding="utf-8",
       )
       # hermes would pick up OPENAI_* on its own; it gets the key only under the
       # names its config reads (ANTHROPIC_API_KEY, OPENAI_KEY_ENV in model_env)
