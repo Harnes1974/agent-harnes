@@ -22,6 +22,18 @@ Estado al 10 dic 2026, 14:50. Deadline competencia: **5 enero 2027** (26 días r
 5. **Repo público al cierre** — al final de la competencia.
 6. **Figuras requieren corrida completa** — score-vs-cost y failure breakdown necesitan datos de las 29 dev (24 corriendo, 5 solar rotas).
 
+### Decisión estratégica pendiente: model_api para Stage 2 (decidir antes del 5 ene, NO a ciegas)
+
+Opciones documentadas:
+- **gemma-4-26b** (actual): apuesta a costo mínimo absoluto en la frontera Pareto. Leaderboard oficial: posición baja.
+- **gemini-4-hydrogen**: 0.401 leaderboard oficial, reportado como económico.
+- **gemini-4-neon**: 0.507 leaderboard oficial — el más alto de los Gemini nuevos.
+
+**Matiz crítico**: el model_api declarado no es un trámite — en Stage 2 el harness corre EN VIVO con ese modelo en las 56 tareas ocultas. Cambiar a neon/hydrogen significa competir de verdad con ese modelo (servido por Google, rápido). La decisión correcta requiere:
+1. Score real de gemma en dev (devset-gemma-4, mañana)
+2. Costo por token oficial de cada modelo en el cálculo Pareto de la competencia
+3. Regla de decisión: si gemma dev-score es decente (>0.2), quedarse — el costo mínimo absoluto juega a favor en Pareto. Si gemma es malo (<0.1), cambiar a hydrogen/neon porque un score bajo no entra al Pareto por barato que sea.
+
 ### Intel estratégica de la página oficial
 - **Scoring = performance-cost Pareto**: gemma-4-26b open-weight es de los más baratos — score decente + costo mínimo puede entrar al Pareto frontier contra Opus caros.
 - **Stage 2 corre en infra de Google** (2 CPU, 4GB RAM, 6h/tarea, modelo servido por su proxy): nuestra velocidad local de GPU es irrelevante allá — solo importa la lógica del harness.
