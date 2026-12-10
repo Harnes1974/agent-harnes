@@ -1,0 +1,40 @@
+# LiteLLM proxy: mapea los nombres del harness/juez PLE a gemma4:26b local.
+# gemma4:26b ES el modelo listado oficialmente como google-cloud/gemma-4-26b:
+# self-hosteado en la RTX 3060 = artifacts finales legitimos a costo cero,
+# segun confirmacion de staff ("served by any provider/self-hosted").
+#
+# Uso (dentro de WSL Ubuntu):
+#   export MODEL_PROXY_KEY=<clave>
+#   uv run --no-project --python 3.11 --with 'litellm[proxy]==1.90.0' litellm \
+#     --config ~/proxy_gemma_config.yaml --host 0.0.0.0 --port 4000
+model_list:
+  - model_name: gemma-4-26b
+    litellm_params:
+      model: ollama_chat/gemma4-26b-32k
+      api_base: http://127.0.0.1:11434
+      num_ctx: 32768
+  - model_name: gemma-4-26b-judge
+    litellm_params:
+      model: ollama_chat/gemma4-26b-32k
+      api_base: http://127.0.0.1:11434
+      num_ctx: 32768
+  # fallback: el kit pide <modelo>-judge segun JUDGE_MODEL; tambien cubrimos
+  # nombres heredados por si algun default los invoca
+  - model_name: claude-opus-5-5
+    litellm_params:
+      model: ollama_chat/gemma4-26b-32k
+      api_base: http://127.0.0.1:11434
+      num_ctx: 32768
+  - model_name: claude-opus-5-5-judge
+    litellm_params:
+      model: ollama_chat/gemma4-26b-32k
+      api_base: http://127.0.0.1:11434
+      num_ctx: 32768
+
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 1800
+
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY

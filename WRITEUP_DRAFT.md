@@ -120,8 +120,25 @@ execution, and summary generation — not just at the outer loop.
   weaker than an independent pass: the auditor must re-read the original task
   and treat the primary's claims as untrusted, or it inherits the primary's
   blind spots.
-- [To be completed after dev-set runs: measured ablations — primary-only vs
-  audit-only vs hybrid, failure modes observed, cost/latency tradeoffs.]
+- **Measured failure cascade (pilot, `les-mesh-resolution`, free-tier endpoint).**
+  Early development runs used a free-tier model endpoint with tight per-project
+  rate limits. In one instrumented run the primary agent exhausted its retry
+  budget against repeated `429` responses and exited with code 1 after roughly
+  four minutes; the orchestrator correctly detected the early exit and started
+  the independent audit with its full 2400 s budget. The audit then hit the same
+  rate limiter on every one of its own model-call attempts (3/3 retries failed),
+  and the orchestrator — again as designed — restored and returned the primary's
+  partial result unchanged. The run scored 0, but every failure-isolation path
+  fired exactly as engineered: nothing the audit did made the result worse, and
+  the trial completed cleanly instead of hanging or corrupting the deliverable
+  set. After moving the endpoint to a paid tier (burst test: 12/12 consecutive
+  requests served, zero `429`s), the same harness configuration completed its
+  first fully-measured trial end to end. The lesson generalizes: agent harnesses
+  for long-horizon tasks must treat the model endpoint itself as a flaky
+  dependency and budget retries accordingly — a point we quantify in the
+  score-vs-cost analysis.
+- [To be completed after full dev-set runs: measured ablations — primary-only vs
+  audit-only vs hybrid, per-task failure breakdown, cost/latency tradeoffs.]
 
 ## License
 

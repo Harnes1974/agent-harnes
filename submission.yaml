@@ -13,7 +13,7 @@
 # limitations under the License.
 
 name: agent-harnes
-model_api: google-cloud/gemini-4-neon
+model_api: google-cloud/gemma-4-26b
 install: >-
   git clone --depth 1 --branch v0.22.2 https://github.com/NousResearch/hermes-agent /opt/harness/hermes
   && test "$(git -C /opt/harness/hermes rev-parse HEAD)" = d923a5eb487a17c0a68801bba9ef0f56c81040a8

@@ -5,3 +5,9 @@
 __pycache__/
 *.pyc
 runs/
+# Third-party material kept locally for eval runs; never part of the submission repo.
+kit/
+reference/
+# Local runtime outputs of ops bench scripts
+ops/bench/bench_out.txt
+ops/bench/bench_results.json

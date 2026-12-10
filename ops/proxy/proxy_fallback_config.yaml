@@ -1,0 +1,53 @@
+# LiteLLM proxy con fallback chain: hydrogen -> gemini-3.5-flash cuando hay 429/503.
+# Costo $0 en tier gratuito; la cuota de flash es independiente de la de hydrogen.
+# Documentar en el writeup: setup multi-modelo con fallback por rate limits.
+model_list:
+  - model_name: gemini-4-neon
+    litellm_params:
+      model: openai/gemini-4-hydrogen
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 2
+  - model_name: judge-hydrogen
+    litellm_params:
+      model: openai/gemini-4-hydrogen
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 2
+  # The verifier calls the judge as <JUDGE_MODEL>-judge; this alias is required.
+  - model_name: judge-hydrogen-judge
+    litellm_params:
+      model: openai/gemini-4-hydrogen
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 2
+  - model_name: hydrogen-direct
+    litellm_params:
+      model: openai/gemini-4-hydrogen
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 2
+  - model_name: flash-direct
+    litellm_params:
+      model: openai/gemini-3.5-flash
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 2
+
+litellm_settings:
+  drop_params: true
+  # Cuando hydrogen falla por rate limit/capacidad, litellm reintenta con flash.
+  fallbacks: [{"openai/gemini-4-hydrogen": ["openai/gemini-3.5-flash"]}]
+  # Backoff paciente entre reintentos (segundos)
+  retry_after: 5
+  num_retries: 4
+  allowed_fails: 5
+  cooldown_time: 60
+
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY
