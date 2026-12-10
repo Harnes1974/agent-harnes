@@ -1,6 +1,33 @@
 # Roadmap — Qué falta y qué se puede hacer
 
-Estado al 10 dic 2026, 14:30. Deadline competencia: **5 enero 2027** (26 días restantes).
+Estado al 10 dic 2026, 14:50. Deadline competencia: **5 enero 2027** (26 días restantes).
+
+---
+
+## Requisitos oficiales: gap analysis (verificado contra la página de la competencia 10 dic)
+
+### Cumplidos ✓
+- Repo GitHub con commit — `Harnes1974/agent-harnes`
+- `submission.yaml` + `serve.py` + `harness.py` en raíz
+- LICENSE Apache-2.0 ✓ (verificado contenido)
+- `kit check` PASA
+- `model_api = google-cloud/gemma-4-26b` — uno de los 11 oficiales
+- **Estrategia self-hosted oficialmente legal** (textual de la página): artifacts generados localmente con modelo open-weight self-hosted + `model_api` cambiado al target antes de commit NO descalifica. En nuestro caso el modelo local ES el declarado — consistencia total.
+
+### Faltantes ✗ (con acción)
+1. **artifacts/ NO commiteados** — el commit final debe incluir el dir desempacado (≤512MiB, ≤10k archivos, sin LFS ni symlinks) generado por `eval/run.py` y pasar `kit artifacts`. Acción: cuando termine devset-gemma-4 → exportar, copiar a `artifacts/` en repo, commit.
+2. **ple-submission GitHub App NO instalada** — obligatorio mientras el repo sea privado (usuario: Settings→Integrations o Marketplace, 2 min).
+3. **Writeup Kaggle no existe** — max 2000 palabras, 5 criterios rubric, 3 figuras (arquitectura / score-vs-cost / failure-breakdown-29dev), cover image, SHA 40-char arriba, repo URL en Project Links. Draft en WRITEUP_DRAFT.md pero falta todo lo formal.
+4. **Cross-model rubric (15pts)** — mínimo 2 modelos en las 29 dev tasks con tabla comparativa. Material disponible: gemini-4-neon histórico (fire-test 0.692), gemma-4-26b actual, nanbeige fracaso documentado.
+5. **Repo público al cierre** — al final de la competencia.
+6. **Figuras requieren corrida completa** — score-vs-cost y failure breakdown necesitan datos de las 29 dev (24 corriendo, 5 solar rotas).
+
+### Intel estratégica de la página oficial
+- **Scoring = performance-cost Pareto**: gemma-4-26b open-weight es de los más baratos — score decente + costo mínimo puede entrar al Pareto frontier contra Opus caros.
+- **Stage 2 corre en infra de Google** (2 CPU, 4GB RAM, 6h/tarea, modelo servido por su proxy): nuestra velocidad local de GPU es irrelevante allá — solo importa la lógica del harness.
+- **Umbral mínimo Stage 2: score medio 0.138** para calificar al Pareto.
+- **Stage 2**: 56 tareas ocultas x 3 corridas = 168 task runs; re-corren muestra dev en vivo — hardcodear outputs = descalificación.
+- Stage 1 es solo gate de calificación (Top 100); premios se deciden en Stage 2, ties se rompen con score del writeup.
 
 ---
 
