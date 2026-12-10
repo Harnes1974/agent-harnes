@@ -75,7 +75,18 @@ Hardware: RTX 3060 12GB VRAM + 32GB RAM, Windows + WSL2 Ubuntu, Ollama local.
 - Test de red en contenedor: `wget` del keyring de collaboraoffice.com falla con exit 8 (error HTTP del servidor tras redirect 301). El repo CODE-deb sí responde. Posible breakage upstream que afectaría a todos los participantes — pendiente confirmar destino final del redirect.
 - Consecuencia: dev set local corre 24/29 tareas. Las 5 utility quedan sin medir localmente hasta resolver esto.
 
-## Estado actual (10 dic 2026, ~13:15)
+| 13:41 | **fire-test completa** — primera tarea del pipeline gemma con 55 archivos de artifacts exportados (deliverables, trajectory.json, logs) |
+| ~13:45 | **Fallo del juez detectado**: `GRADER FAILED: judge timed out after 840s` x2. Causa: prompts de calificación enormes en GPU compartida con 2 agentes. Mitigación clave encontrada en eval/README: **el leaderboard califica con Claude Opus 5.5 propio** — el juez local solo aproxima para iteración; los artifacts no se ven afectados |
+| 13:56 | Usuario necesita la GPU 10 min para otro pipeline — parada limpia del eval (contenedores + eval down; gemma atascado en "Stopping" requirió `pkill -9 ollama`) |
+| 14:10 | GPU liberada pero ocupada de nuevo: se descubre que **Predictor_anomalo** (proyecto sísmico del usuario, creado ago-2026) corre una suite duplicada de daemons con watchdog que respawnea — 9.6GB VRAM. Usuario lo limpia manualmente |
+| 14:19 | `devset-gemma-3` relanzado — pero entra a re-construir las 5 imágenes solar rotas (~1h perdida por corrida) |
+| 14:23 | Decisión: relanzar como `devset-gemma-4` con `--tasks` explícito excluyendo las 5 solar (24 tareas) |
+| 14:26 | **devset-gemma-4 verificado corriendo**: trials directos en 2.5min, GPU 42%, cooling-water-flush-plan y data-center-site-model activos |
+| 14:30 | Documentación completa creada: `docs/MANUAL_OPERATIVO.md` + `docs/ROADMAP.md` a petición del usuario ("no estar adivinando") |
+
+## Estado actual (10 dic 2026, ~14:30)
+
+## Estado anterior (10 dic 2026, ~13:15)
 
 **Resuelto:**
 - Entry desbloqueada: repo GitHub con commit del harness ✓
