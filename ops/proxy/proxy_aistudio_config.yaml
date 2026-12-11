@@ -1,0 +1,46 @@
+# LiteLLM proxy config para validacion local del harness PLE usando una API key
+# gratuita de Google AI Studio (GEMINI_API_KEY) en lugar de Vertex AI.
+#
+# Esto valida TODA la plomeria del harness (protocolo, Hermes, auditoria, MCP,
+# artifactos) con un backend Gemini real. Advertencia: el modelo servido puede
+# no ser exactamente gemini-4-neon si AI Studio no lo ofrece; el nombre
+# "gemini-4-neon" se mapea igualmente para que el harness reciba lo que pide.
+# Para mediciones de calidad comparables al leaderboard se necesita Vertex AI.
+#
+# Uso (dentro de WSL Ubuntu):
+#   export GEMINI_API_KEY=<tu key de aistudio.google.com>
+#   export MODEL_PROXY_KEY=<cualquier clave larga que elijas>
+#   uv run --no-project --python 3.11 --with 'litellm[proxy]==1.90.0' litellm \
+#     --config ~/proxy_aistudio_config.yaml --host 0.0.0.0 --port 4000
+
+model_list:
+  # El harness pide "gemini-4-neon"; se mapea al mejor Gemini disponible en
+  # AI Studio. Ajusta el sufijo si tu cuenta tiene acceso a gemini-4-neon real.
+  - model_name: gemini-4-neon
+    litellm_params:
+      model: gemini/gemini-4-neon
+      api_key: os.environ/GEMINI_API_KEY
+  # Fallback: si gemini-4-neon no existe en AI Studio, comenta el bloque de
+  # arriba y usa este (gemini-3.x-pro o el que exista):
+  # - model_name: gemini-4-neon
+  #   litellm_params:
+  #     model: gemini/gemini-3.1-pro-preview
+  #     api_key: os.environ/GEMINI_API_KEY
+  # Juez para tareas rubric: el eval local lo pide como claude-opus-5-5-judge
+  # u otro nombre; se mapea tambien a Gemini para no necesitar Anthropic.
+  - model_name: claude-opus-5-5-judge
+    litellm_params:
+      model: gemini/gemini-4-neon
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: claude-opus-5-5
+    litellm_params:
+      model: gemini/gemini-4-neon
+      api_key: os.environ/GEMINI_API_KEY
+
+litellm_settings:
+  drop_params: true
+  num_retries: 3
+  request_timeout: 1800
+
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY

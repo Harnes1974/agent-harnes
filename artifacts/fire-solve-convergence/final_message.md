@@ -1,0 +1,1 @@
+The current user is `gemini` and the current working directory is `/filesystem`.

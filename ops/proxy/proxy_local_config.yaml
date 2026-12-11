@@ -1,0 +1,43 @@
+# LiteLLM proxy: mapea los nombres que el harness y el juez PLE piden
+# al modelo local de Ollama seleccionado por benchmark.
+# El harness cree hablar con gemini-4-neon; en realidad valida toda la
+# plomeria (protocolo, herramientas, MCP, artifacts) contra el modelo local.
+#
+# Uso (dentro de WSL Ubuntu):
+#   export MODEL_PROXY_KEY=<clave larga que elijas>
+#   uv run --no-project --python 3.11 --with 'litellm[proxy]==1.90.0' litellm \
+#     --config ~/proxy_local_config.yaml --host 0.0.0.0 --port 4000
+#
+# WINNER se sustituye por el nombre del modelo ganador del benchmark.
+
+model_list:
+  - model_name: gemini-4-neon
+    litellm_params:
+      model: ollama_chat/WINNER
+      api_base: http://127.0.0.1:11434
+      num_ctx: 16384
+  # el juez de tareas rubric tambien se mapea al mismo modelo local;
+  # el kit pide <modelo>-judge y claude-opus-5-5(-judge) por defecto
+  - model_name: gemini-4-neon-judge
+    litellm_params:
+      model: ollama_chat/WINNER
+      api_base: http://127.0.0.1:11434
+      num_ctx: 16384
+  - model_name: claude-opus-5-5
+    litellm_params:
+      model: ollama_chat/WINNER
+      api_base: http://127.0.0.1:11434
+      num_ctx: 16384
+  - model_name: claude-opus-5-5-judge
+    litellm_params:
+      model: ollama_chat/WINNER
+      api_base: http://127.0.0.1:11434
+      num_ctx: 16384
+
+litellm_settings:
+  drop_params: true
+  num_retries: 2
+  request_timeout: 1800
+
+general_settings:
+  master_key: os.environ/MODEL_PROXY_KEY
