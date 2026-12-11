@@ -112,6 +112,21 @@ wsl -d Ubuntu -u root -- bash /root/setup/stop_eval_free_gpu.sh
 | VRAM no se libera tras unload | ollama atascado en "Stopping" | pkill -9 -f ollama |
 | tmux vacío tras relogin | nohup NO sobrevive cierre de sesión WSL — usar siempre tmux | tmux ls |
 
+## 4.5 Resiliencia ante crashes/cortes de luz (VERIFICADO en código y en crash real)
+
+El kit tiene checkpointing integrado (`eval/run.py`):
+- Función `checkpoints()`: thread de fondo que preserva resultados de tareas completadas aunque el proceso muera abruptamente
+- Función `trials_by_task()`: al relanzar, tareas con `result.json` se reconocen como completas; las incompletas **se reintentan automáticamente**
+
+**Regla operativa**: si la PC muere, relanzar con el MISMO nombre de corrida y MISMA lista de tareas — el sistema reanuda donde quedó. NO usar nombre nuevo (eso empieza de cero).
+
+**Limitación verificada**: no hay checkpoint intra-tarea — una tarea al 90% se rehace desde cero (pérdida máxima ~80-90 min por tarea en curso). Evidencia real: crash del 10-11 dic, 12/24 tareas sobrevivieron intactas.
+
+**Procedimiento post-crash**:
+1. `bash /root/setup/experiment_1parallel.sh` pasos 1-4 (restaurar ollama+gemma+proxy) — o relaunch_gemma3.sh
+2. Relanzar eval con mismo run-name y tasks
+3. Verificar con morning_report.sh qué se preservó
+
 ## 5. Lo que está verificado vs lo que NO
 
 **Verificado (evidencia directa):**
