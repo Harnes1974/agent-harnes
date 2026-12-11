@@ -112,6 +112,23 @@ wsl -d Ubuntu -u root -- bash /root/setup/stop_eval_free_gpu.sh
 | VRAM no se libera tras unload | ollama atascado en "Stopping" | pkill -9 -f ollama |
 | tmux vacío tras relogin | nohup NO sobrevive cierre de sesión WSL — usar siempre tmux | tmux ls |
 
+## 4.6 Uso de disco (medido 11 dic 2026)
+
+| Componente | Tamaño | Notas |
+|---|---|---|
+| Docker build cache | 236 GB (156 GB reclamables) | el elefante — acelera rebuilds, no afecta corridas ni resultados |
+| Docker imágenes | 79 GB (23 GB reclamables) | imágenes de entornos de tareas + verifiers |
+| Modelos ollama | 34 GB | gemma4-26b-32k + gemma4:26b + ple-nanbeige (este último ya inútil, 8.3GB recuperables) |
+| runs/artifacts | 7.1 GB | crece ~3-5 GB por corrida completa |
+| Kit + repo | <60 MB | trivial |
+
+**Limpieza segura cuando haga falta** (no afecta corridas en curso ni resultados):
+- `docker builder prune` — recupera ~150GB pero la próxima corrida reconstruye imágenes (~30-60min extra una vez)
+- Borrar `ple-nanbeige` de ollama — 8.3GB, el modelo fue descartado con evidencia
+- Runs viejas (`devset-gemma-1/2`) si ya no se necesitan para comparación
+
+**NO borrar**: `devset-gemma-4` y `devset-gemma-5-1p` — son la evidencia del experimento de ablación citada en el writeup.
+
 ## 4.5 Resiliencia ante crashes/cortes de luz (VERIFICADO en código y en crash real)
 
 El kit tiene checkpointing integrado (`eval/run.py`):
