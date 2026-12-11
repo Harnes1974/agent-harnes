@@ -40,6 +40,17 @@ In Config A the agent died mid-task: client timeouts after 3 retries. That looks
 
 In Config B, infrastructure failure eliminated, the task asked for an **audit**: check an existing estimate (`DSR_Ph3_Engineers_Estimate`) against specific plan sheets and HGL tables; deliver corrected subtotals and a revised memo. The agent instead produced a technically dense, internally coherent **original storm-drain design** — 14 reaches, HGL profile, $1.27M cost breakdown — for a task nobody asked. Locally coherent, professionally formatted, and completely unfaithful to the instruction.
 
+### The third data point refined everything again
+
+`emergency-spillway-check` (87 turns, zero API failures, same 1-parallel config) broke the simple synthesis-vs-audit story — productively. This was squarely an audit task (check the spillway as drawn against improvement plans, QA/QC checklist, master drainage study), and the agent **performed the audit correctly**: it caught a real 0.70' discrepancy between the weir crest elevation on sheets C-6/C-9 (2,858.50') and the Master Drainage Study (2,859.20'), with exact source citations and verified internal sheet math. Yet it scored 0.0 — because the required memo file (`Memo_to_Callaway_Spillway_2026-10-31.pdf`) was never written to disk. The analysis existed only in the conversation; the grader reads files, not messages.
+
+**The refined failure taxonomy** — three distinct modes, each fixable by a different mechanism:
+1. **Instruction drift** (engineers-estimate): unrequested original work instead of the audit — a model capability failure.
+2. **Deliverable-discipline failure** (spillway): correct engineering, missing physical artifact — a *harness* failure, addressable structurally. This motivated hardening the audit phase to verify physical file existence and immediately generate missing memos with code before any other work.
+3. **Infrastructure starvation** (Config A): death by timeout below the throughput floor — a serving failure.
+
+Notably, failure mode 2 is invisible in capability-focused evaluation: the model "knew" the answer and still scored zero.
+
 ### Ideas that did not work (rubric requirement)
 
 - **nanbeige4-3b bf16 as free local engine**: correct reasoning, but 9.4 tok/s made deadline completion impossible — zero tasks in 6 GPU-hours. Latency, not quality, killed it.
@@ -66,7 +77,9 @@ Same harness, three model families:
 |---|---|---|---|---|
 | nanbeige4-3b bf16 | 3B dense open | local, 9.4 tok/s | 0 tasks / 6 GPU-hrs | agentic latency |
 | gemma-4-26b Q4 | 26B MoE open | local, 17.9 tok/s | 0.0–0.014 (audit); correct synthesis | instruction drift (audit only) |
-| gemini-4-neon | frontier cloud | sponsored API | 0.692 fire-test reference | — |
+| gemini-4-neon | frontier cloud | sponsored API | 0.692 fire-test reference* | — |
+
+*Transparency note: the 0.692 reference was produced with the proxy mapping `gemini-4-neon` → `gemini-4-hydrogen` behind the endpoint (a free-tier workaround during early development); the definitive cross-model comparison comes from the controlled pilot rerunning the identical three-task set on the declared model with the identical hardened harness — results in the final figure.
 
 The harness required zero model-specific adaptation across all three — only the `model_api` string changed; tool-use, budgeting, and artifact export behaved identically. Comparison table extends across the dev subset in the final figure.
 
