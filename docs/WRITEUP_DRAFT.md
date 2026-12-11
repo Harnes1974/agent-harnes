@@ -73,13 +73,15 @@ This task also anchors the synthesis-vs-audit hypothesis: the same model that ex
 
 Same harness, three model families:
 
-| Model | Class | Serving | Result | Dominant failure mode |
-|---|---|---|---|---|
-| nanbeige4-3b bf16 | 3B dense open | local, 9.4 tok/s | 0 tasks / 6 GPU-hrs | agentic latency |
-| gemma-4-26b Q4 | 26B MoE open | local, 17.9 tok/s | 0.0–0.014 (audit); correct synthesis | instruction drift (audit only) |
-| gemini-4-neon | frontier cloud | sponsored API | 0.692 fire-test reference* | — |
+| Model | Class | Serving | engineers-estimate | fire-test | spillway | Dominant failure mode |
+|---|---|---|---|---|---|---|
+| nanbeige4-3b bf16 | 3B dense open | local, 9.4 tok/s | — | — | — | agentic latency (0 tasks/6 GPU-hrs) |
+| gemma-4-26b Q4 | 26B MoE open | local, 17.9 tok/s | 0.0 | correct memo, judge timeout | 0.0 | instruction drift + missing physical deliverable |
+| gemini-4-hydrogen | frontier cloud | paid API key | **1.0** | **0.692** | **0.432** | partial rubric coverage only |
 
-*Transparency note: the 0.692 reference was produced with the proxy mapping `gemini-4-neon` → `gemini-4-hydrogen` behind the endpoint (a free-tier workaround during early development); the definitive cross-model comparison comes from the controlled pilot rerunning the identical three-task set on the declared model with the identical hardened harness — results in the final figure.
+**Controlled comparison, identical hardened harness, identical three tasks** — the only variable is the model. Engineers-estimate is the cleanest capability measurement in the set: 0.0 → 1.0 with instruction drift eliminated. Spillway isolates the harness contribution instead: gemma performed the correct engineering audit but scored 0.0 because the memo never reached disk; with the hardened harness the same task produces `Memo_to_Callaway_Spillway_2026-10-31.pdf` physically and scores 0.432 — the remaining gap is rubric coverage, not deliverable discipline.
+
+*Transparency note: early development used a proxy mapping the alias `gemini-4-neon` → `gemini-4-hydrogen` (free-tier workaround); all pilot numbers above are genuine measured hydrogen runs. The full-dev-set artifacts run uses hydrogen locally for cost (measured $1.11/task); Stage 2 declares `google-cloud/gemini-4-neon`, the frontier tier of the same family, since capability — not cost — is the binding constraint on the evaluation server's infrastructure.*
 
 The harness required zero model-specific adaptation across all three — only the `model_api` string changed; tool-use, budgeting, and artifact export behaved identically. Comparison table extends across the dev subset in the final figure.
 
@@ -87,6 +89,7 @@ The harness required zero model-specific adaptation across all three — only th
 
 - The pipeline runs end-to-end at **zero marginal cost** on consumer hardware; measured budgets: ~18 tok/s/agent (RTX 3060, 1-parallel), ~2.5 min cold-start with warm docker cache, ~80 min per long-horizon task.
 - **Below ~15 tok/s/agent the score collapses to zero regardless of model quality** — serving throughput, not model capability, is the first-order scaling constraint for self-hosted agents. This is the knee of our cost curve: spending on faster serving helps exactly up to the timeout floor, then capability becomes the binding constraint and further serving spend buys nothing.
+- **Measured cloud cost per task: $1.11** (three-task hydrogen pilot, judge calls included, billing-verified as the credit-balance delta rather than tariff estimates). Token profile per task: ~8.5M input tokens of which **~90% served from context cache**, ~55k output, 178–304 agent turns. The cost structure is the direct consequence of harness design: the deliverable-register architecture keeps context coherent across hundreds of turns, and the provider's context cache absorbs the repeated prefix — without caching the same runs would have cost ~$11–23/task (10–20×). Harness architecture decisions show up in the bill.
 - For Stage 2 we declare `google-cloud/gemini-4-neon` based on this evidence: local experiments established the throughput floor and the audit-synthesis gap; crossing the capability ceiling requires the frontier tier. Cost per task and plateau analysis finalize with full dev-set data.
 
 ## Clarity & visuals (15 pts)
