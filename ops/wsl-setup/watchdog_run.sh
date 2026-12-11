@@ -1,11 +1,13 @@
 #!/bin/bash
-# WATCHDOG estilo Phoenix/MADRE para artifacts_run
-# Patron portado: umbrales duros como decisor primario, whitelist de actuadores, sin LLM
-# Estados: HEALTHY / STALLED / DEAD — Actuadores: LOG_ALERT, RELAUNCH (max 2), CLEAN_ZOMBIE
+# WATCHDOG v2 estilo Phoenix/MADRE para artifacts_run
+# FIX v2: el signo vital NO es el log central — una tarea long-horizon (hasta 6h) puede pasar
+# largos tramos sin escribir al log del orquestador mientras el agente trabaja en su container.
+# Signo vital real: mtime del archivo mas reciente dentro del run dir (trial.log, lock.json,
+# result.json laten continuamente mientras hay vida).
 RUNLOG=/home/cruz_sanchez/logs/full_run.log
 WLOG=/home/cruz_sanchez/logs/watchdog.log
 RUNDIR=/home/cruz_sanchez/runs/devset-hydrogen-full
-STALL_MIN=40          # minutos sin actividad en log = stall (los builds tardan ~30, margen)
+STALL_MIN=45          # minutos sin NINGUN archivo escrito en run dir = stall real
 MAX_RELAUNCH=2
 RELAUNCH_COUNT=0
 UV=/home/cruz_sanchez/.local/bin/uv
@@ -24,7 +26,7 @@ relaunch() {
   sleep 120
 }
 
-wlog "WATCHDOG iniciado — monitoreando artifacts_run (stall>${STALL_MIN}min, max_relaunch=$MAX_RELAUNCH)"
+wlog "WATCHDOG v2 iniciado — vital sign: archivos en run dir (stall>${STALL_MIN}min sin escritura, max_relaunch=$MAX_RELAUNCH)"
 
 while true; do
   sleep 300  # check cada 5 min
@@ -32,13 +34,17 @@ while true; do
   # metricas
   TMUX_UP=no; tmux has-session -t artifacts_run 2>/dev/null && TMUX_UP=yes
   EVAL_PROC=$(pgrep -f 'eval/run.py' 2>/dev/null | head -1)
-  if [ -f "$RUNLOG" ]; then
-    MTIME=$(stat -c %Y "$RUNLOG" 2>/dev/null); NOW=$(date +%s)
-    IDLE_MIN=$(( (NOW - MTIME) / 60 ))
+
+  # SIGNO VITAL CORRECTO: archivo mas reciente en todo el run dir
+  NEWEST=$(find "$RUNDIR" -type f -printf '%T@\n' 2>/dev/null | sort -rn | head -1 | cut -d. -f1)
+  NOW=$(date +%s)
+  if [ -n "$NEWEST" ]; then
+    IDLE_MIN=$(( (NOW - NEWEST) / 60 ))
   else
-    IDLE_MIN=999
+    IDLE_MIN=0  # run dir vacio o inexistente = arrancando, no stall
   fi
-  TRIALS=$(ls "$RUNDIR/attempt1/jobs/dev/" 2>/dev/null | wc -l)
+
+  TRIALS=$(ls "$RUNDIR/attempt1/jobs/dev/" 2>/dev/null | grep -v '\.json' | wc -l)
   REWARDS=$(find "$RUNDIR" -name reward.json 2>/dev/null | wc -l)
   PROXY_OK=no; curl -s -m 3 http://localhost:4000/health/liveliness >/dev/null 2>&1 && PROXY_OK=yes
 
@@ -53,17 +59,16 @@ while true; do
     wlog "ESTADO DEAD — tmux caido y sin proceso eval. trials=$TRIALS rewards=$REWARDS"
     relaunch
   elif [ "$IDLE_MIN" -gt "$STALL_MIN" ] && [ -n "$EVAL_PROC" ]; then
-    wlog "ESTADO STALLED — log sin actividad ${IDLE_MIN}min con proceso vivo. trials=$TRIALS rewards=$REWARDS proxy=$PROXY_OK"
-    # actuador conservador: NO matar a ciegas — un build de 60min o una tarea larga parece stall
-    # solo alertar fuerte; si el stall supera 2x umbral Y el proxy responde, es candidato a freeze real
-    if [ "$IDLE_MIN" -gt $((STALL_MIN*2)) ] && [ "$PROXY_OK" = "yes" ]; then
-      wlog "STALL EXTREMO (${IDLE_MIN}min) con proxy sano — probable freeze real. ACTUADOR RELAUNCH"
+    # stall REAL: ni un solo archivo escrito en 45+ min en todo el run dir — ni una tarea
+    # long-horizon produce eso, porque trial.log/lock.json laten continuamente
+    wlog "ESTADO STALLED — cero archivos escritos en ${IDLE_MIN}min en run dir con proceso vivo. trials=$TRIALS rewards=$REWARDS proxy=$PROXY_OK"
+    if [ "$IDLE_MIN" -gt $((STALL_MIN*2)) ]; then
+      wlog "STALL CONFIRMADO (${IDLE_MIN}min sin escritura de archivos) — freeze real. ACTUADOR RELAUNCH"
       pkill -f 'eval/run.py' 2>/dev/null; sleep 5
       relaunch
     fi
   elif [ "$PROXY_OK" = "no" ]; then
     wlog "WARN proxy caido con eval vivo — las llamadas API fallaran. trials=$TRIALS rewards=$REWARDS"
-    # actuador: reiniciar proxy (no la corrida)
     export GEMINI_API_KEY=$(cat /home/cruz_sanchez/.gemini_key 2>/dev/null | tr -d '[:space:]')
     export MODEL_PROXY_KEY="ple-local-test-key-7f3a9b1c"
     pgrep -f litellm >/dev/null 2>&1 || {
