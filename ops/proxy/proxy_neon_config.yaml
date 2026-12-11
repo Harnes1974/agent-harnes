@@ -24,6 +24,22 @@ model_list:
       api_key: os.environ/GEMINI_API_KEY
       timeout: 600
       max_retries: 3
+  # eval/run.py juzga rubric/checks con claude-opus-5-5 via proxy por defecto;
+  # en corridas locales lo mapeamos a hydrogen (en Stage 2 corre el Opus real)
+  - model_name: claude-opus-5-5
+    litellm_params:
+      model: openai/gemini-4-hydrogen
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 3
+  - model_name: claude-opus-5-5-judge
+    litellm_params:
+      model: openai/gemini-4-hydrogen
+      api_base: https://generativelanguage.googleapis.com/v1beta/openai
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 600
+      max_retries: 3
 
 litellm_settings:
   drop_params: true
