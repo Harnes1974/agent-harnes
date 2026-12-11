@@ -66,7 +66,27 @@ Ablación controlada con **una sola variable**: paralelismo de agentes sobre GPU
 - Config B: `/runs/devset-gemma-5-1p/attempt1/jobs/dev/engineers-estimate-check__9VpHq6a/` — 63 turnos, 0 fallos API, deliverables incorrectos
 - Ambos con artifacts exportados por `eval/run.py` sin intervención manual
 
+## Matiz decisivo: la incapacidad es dependiente del tipo de tarea (fire-test, Config B)
+
+`fire-test-validation-memo` en Config B completó con resultado cualitativamente distinto:
+
+- **51 turnos, 0 fallos de API** — mismo aislamiento de infraestructura que engineers-estimate
+- **Entregó exactamente lo pedido**: `output/validation_memo.docx` + `output/email_to_bianca.txt`, formatos correctos
+- **Contenido de ingeniería real y correcto**: simulación 131 min vs test certificado 118 min (reporte RBFMT-25-0918), error +13 min contra criterio de aceptación |E| ≤ 11.8 min (10% de D), incertidumbre de validación ±9 min, decisión FAIL correctamente fundamentada, análisis comparativo de gradientes térmicos (85°C test vs 79°C sim)
+- **Juicio profesional defendible**: rechazó la cifra "enmendada" por el cliente (129 min) en favor del dato certificado — la decisión éticamente correcta en práctica de ingeniería
+- Reward numérico no disponible: el juez local murió por timeout de 840s (problema conocido con prompts de calificación grandes, documentado antes del incidente)
+
+### Hipótesis refinada: síntesis vs auditoría
+
+| Tarea | Tipo cognitivo | Resultado Config B |
+|---|---|---|
+| engineers-estimate-check | **auditoría cruzada**: verificar estimación existente contra planos específicos, reportar diferencias | deriva total — generó diseño nuevo en vez de verificar el existente |
+| fire-test-validation-memo | **síntesis**: integrar múltiples fuentes en un memo de validación | ejecución correcta — deliverables exactos, análisis metodológicamente correcto |
+
+**gemma-4-26b puede sintetizar pero no puede auditar.** La auditoría exige resistir la generación de contenido nuevo y mantener fidelidad a fuentes específicas línea por línea; la síntesis permite que el patrón generativo del modelo trabaje a favor. Este es un modo de fallo más fino que "el modelo no es capaz" — y directamente accionable: harness o prompts que conviertan auditorías en subtareas de síntesis acotadas podrían mitigarlo parcialmente (a investigar).
+
 ## Pendiente antes de cerrar conclusiones
 
-- [ ] `fire-test-validation-memo` en Config B — verificar si repite el patrón de deriva o mantiene la consigna mejor en tarea de memo de validación (Ocotillo / ASTM E119). Comparable directo: 0.692 (neon histórico), 0.014 (gemma Config A)
-- [ ] `emergency-spillway-check` en Config B
+- [x] `fire-test-validation-memo` en Config B — NO repite deriva: entregó correctamente (sin reward numérico por timeout del juez)
+- [ ] `emergency-spillway-check` en Config B — en curso (sobrevivió incidente de borrado de modelo 11 dic 9:15-9:40am)
+- [ ] Posible re-calificación manual de fire-test Config B si se logra re-correr el verificador sobre artifacts existentes

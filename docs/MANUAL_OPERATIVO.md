@@ -111,6 +111,23 @@ wsl -d Ubuntu -u root -- bash /root/setup/stop_eval_free_gpu.sh
 | GPU llena sin eval corriendo | Predictor_anomalo (proyecto sísmico del usuario) tiene watchdog que respawnea y carga ~9.6GB | nvidia-smi; decision del usuario si coexisten o se turnan |
 | VRAM no se libera tras unload | ollama atascado en "Stopping" | pkill -9 -f ollama |
 | tmux vacío tras relogin | nohup NO sobrevive cierre de sesión WSL — usar siempre tmux | tmux ls |
+| Modelo borrado en Windows rompe el pipeline | **CRÍTICO (incidente real 11 dic)**: el pipeline usa el ollama de WINDOWS, no uno nativo de WSL — WSL localhost:11434 se reenvía por localhost forwarding de WSL2. Los gemmas de Windows SON los del pipeline | verificar siempre con curl antes de borrar |
+
+## 3.5 Topología REAL de ollama (verificada tras incidente 11 dic)
+
+**El pipeline NO usa un ollama nativo de WSL.** La cadena real:
+```
+agente (docker) → egress → host.docker.internal:4000 (litellm en WSL)
+  → localhost:11434 → [WSL2 localhost forwarding] → ollama serve de WINDOWS
+  → GPU vía driver Windows
+```
+Existe un proceso `ollama serve` dentro de WSL pero es irrelevante — el puerto lo sirve Windows por forwarding. Evidencia: `curl localhost:11434/api/tags` desde WSL lista los modelos de Windows (neurosys/frankenstein).
+
+**REGLA DURA antes de borrar/modificar modelos**: verificar qué servidor sirve el pipeline:
+```bash
+wsl -d Ubuntu -u root -- curl -s localhost:11434/api/tags
+```
+Si la lista muestra los modelos de Windows, el pipeline depende de Windows — no borrar gemma4 ni sus variantes de Windows jamás durante la competencia.
 
 ## 4.6 Uso de disco (medido 11 dic 2026)
 
